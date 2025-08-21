@@ -35,6 +35,26 @@ document.addEventListener("DOMContentLoaded", function () {
         throw new Error("No active tab found");
       }
 
+      // Inject content script if not already available (needed for confirmation modal)
+      let contentScriptReady = false;
+      try {
+        const response = await chrome.tabs.sendMessage(tab.id, {
+          action: "ping",
+        });
+        contentScriptReady = response && response.success;
+      } catch (error) {
+        console.log("Content script not ready, will inject");
+      }
+
+      if (!contentScriptReady) {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          files: ["content.js"],
+        });
+        // Wait a bit for injection to complete
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+
       // Get viewport dimensions for full page capture
       const viewportInfo = await chrome.scripting.executeScript({
         target: { tabId: tab.id },

@@ -115,7 +115,45 @@ async function handleCaptureSelection(selection, tabId) {
       );
     }
 
-    // Show processing message
+    // Check if confirmation is enabled
+    const settings = await chrome.storage.sync.get(['enableConfirmation']);
+    const confirmationEnabled = settings.enableConfirmation !== false; // Default to true
+
+    if (confirmationEnabled) {
+      // Show preview modal with confirmation
+      try {
+        await chrome.tabs.sendMessage(tabId, {
+          action: "showLoading",
+          message: "Preparing preview...",
+        });
+      } catch (error) {
+        console.log("Could not show preview message:", error.message);
+      }
+
+      // Convert blob to data URL for preview
+      const previewDataUrl = await blobToDataUrl(croppedImageBlob);
+
+      // Show confirmation modal with preview
+      const confirmationResult = await showConfirmationModal(tabId, previewDataUrl, croppedImageBlob.size);
+
+      if (!confirmationResult.confirmed) {
+        // User cancelled the upload
+        try {
+          await chrome.tabs.sendMessage(tabId, {
+            action: "showSuccess",
+            message: "Upload cancelled by user",
+          });
+        } catch (error) {
+          console.log("Could not show cancellation message:", error.message);
+        }
+        console.log("Upload cancelled by user");
+        return { success: true, cancelled: true };
+      }
+    } else {
+      console.log("Confirmation disabled, proceeding with direct upload");
+    }
+
+    // Show upload message
     try {
       await chrome.tabs.sendMessage(tabId, {
         action: "showLoading",
@@ -384,6 +422,39 @@ async function getServerUrl() {
   return new Promise((resolve) => {
     chrome.storage.sync.get(["serverUrl"], (result) => {
       resolve(result.serverUrl || null);
+    });
+  });
+}
+
+// Convert blob to data URL
+async function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+// Show confirmation modal with preview
+async function showConfirmationModal(tabId, imageDataUrl, imageSize) {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error("Confirmation timeout"));
+    }, 30000); // 30 second timeout
+
+    // Send message to content script to show confirmation modal
+    chrome.tabs.sendMessage(tabId, {
+      action: "showConfirmation",
+      imageDataUrl: imageDataUrl,
+      imageSize: imageSize
+    }, (response) => {
+      clearTimeout(timeout);
+      if (chrome.runtime.lastError) {
+        reject(new Error("Failed to show confirmation modal"));
+        return;
+      }
+      resolve(response);
     });
   });
 }

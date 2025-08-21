@@ -13,10 +13,13 @@ document.addEventListener('DOMContentLoaded', function() {
     async function init() {
         // Load saved settings
         try {
-            const result = await chrome.storage.sync.get(['serverUrl']);
+            const result = await chrome.storage.sync.get(['serverUrl', 'enableConfirmation']);
             if (result.serverUrl) {
                 serverUrlInput.value = result.serverUrl;
             }
+            // Set confirmation checkbox (default to true if not set)
+            const enableConfirmation = document.getElementById('enableConfirmation');
+            enableConfirmation.checked = result.enableConfirmation !== false;
         } catch (error) {
             console.error('Error loading settings:', error);
             showStatus('Error loading settings', 'error');
@@ -43,9 +46,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         try {
+            // Get confirmation setting
+            const enableConfirmation = document.getElementById('enableConfirmation').checked;
+
             // Save to storage
             await chrome.storage.sync.set({
-                serverUrl: serverUrl
+                serverUrl: serverUrl,
+                enableConfirmation: enableConfirmation
             });
 
             showStatus('Settings saved successfully!', 'success');
@@ -53,7 +60,8 @@ document.addEventListener('DOMContentLoaded', function() {
             // Notify popup about the change
             chrome.runtime.sendMessage({
                 action: 'settingsUpdated',
-                serverUrl: serverUrl
+                serverUrl: serverUrl,
+                enableConfirmation: enableConfirmation
             });
 
         } catch (error) {
@@ -120,8 +128,9 @@ document.addEventListener('DOMContentLoaded', function() {
     clearBtn.addEventListener('click', async function() {
         if (confirm('Are you sure you want to clear all settings?')) {
             try {
-                await chrome.storage.sync.remove(['serverUrl']);
+                await chrome.storage.sync.remove(['serverUrl', 'enableConfirmation']);
                 serverUrlInput.value = '';
+                document.getElementById('enableConfirmation').checked = true; // Reset to default
                 showStatus('Settings cleared successfully', 'success');
 
                 // Notify popup about the change

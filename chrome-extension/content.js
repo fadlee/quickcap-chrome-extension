@@ -137,6 +137,15 @@
           });
         break;
 
+      case "showConfirmation":
+        showConfirmationModal(message.imageDataUrl, message.imageSize)
+          .then((result) => sendResponse(result))
+          .catch((error) => {
+            console.error("Error showing confirmation modal:", error);
+            sendResponse({ success: false, error: error.message });
+          });
+        break;
+
       default:
         sendResponse({ success: false, error: "Unknown action" });
     }
@@ -557,6 +566,174 @@
   function showLoadingMessage(message) {
     console.log("Showing loading message:", message);
     showMessageOverlay(message, "loading", 0); // 0 = don't auto-hide
+  }
+
+  // Show confirmation modal with image preview
+  function showConfirmationModal(imageDataUrl, imageSize) {
+    return new Promise((resolve) => {
+      // Remove any existing confirmation modals
+      const existingModals = document.querySelectorAll(".screenshot-confirmation-modal");
+      existingModals.forEach(modal => modal.remove());
+
+      const modal = document.createElement("div");
+      modal.className = "screenshot-confirmation-modal";
+      modal.style.cssText = `
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        background-color: rgba(0, 0, 0, 0.8) !important;
+        z-index: 2147483647 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      `;
+
+      const modalContent = document.createElement("div");
+      modalContent.style.cssText = `
+        background: white !important;
+        border-radius: 12px !important;
+        padding: 24px !important;
+        max-width: 500px !important;
+        max-height: 80vh !important;
+        overflow-y: auto !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+        text-align: center !important;
+      `;
+
+      const title = document.createElement("h3");
+      title.textContent = "Confirm Screenshot Upload";
+      title.style.cssText = `
+        margin: 0 0 16px 0 !important;
+        color: #333 !important;
+        font-size: 20px !important;
+        font-weight: 600 !important;
+      `;
+
+      const imageContainer = document.createElement("div");
+      imageContainer.style.cssText = `
+        margin: 16px 0 !important;
+        border-radius: 8px !important;
+        overflow: hidden !important;
+        border: 1px solid #ddd !important;
+      `;
+
+      const image = document.createElement("img");
+      image.src = imageDataUrl;
+      image.style.cssText = `
+        max-width: 100% !important;
+        max-height: 300px !important;
+        display: block !important;
+        margin: 0 auto !important;
+      `;
+
+      const info = document.createElement("p");
+      info.textContent = `Image size: ${Math.round(imageSize / 1024)}KB`;
+      info.style.cssText = `
+        margin: 12px 0 !important;
+        color: #666 !important;
+        font-size: 14px !important;
+      `;
+
+      const question = document.createElement("p");
+      question.textContent = "Do you want to upload this screenshot?";
+      question.style.cssText = `
+        margin: 16px 0 24px 0 !important;
+        color: #333 !important;
+        font-size: 16px !important;
+        font-weight: 500 !important;
+      `;
+
+      const buttonContainer = document.createElement("div");
+      buttonContainer.style.cssText = `
+        display: flex !important;
+        gap: 12px !important;
+        justify-content: center !important;
+      `;
+
+      const confirmButton = document.createElement("button");
+      confirmButton.textContent = "Upload";
+      confirmButton.style.cssText = `
+        background-color: #4CAF50 !important;
+        color: white !important;
+        border: none !important;
+        padding: 12px 24px !important;
+        border-radius: 6px !important;
+        font-size: 16px !important;
+        font-weight: 500 !important;
+        cursor: pointer !important;
+        transition: background-color 0.2s !important;
+      `;
+
+      const cancelButton = document.createElement("button");
+      cancelButton.textContent = "Cancel";
+      cancelButton.style.cssText = `
+        background-color: #f44336 !important;
+        color: white !important;
+        border: none !important;
+        padding: 12px 24px !important;
+        border-radius: 6px !important;
+        font-size: 16px !important;
+        font-weight: 500 !important;
+        cursor: pointer !important;
+        transition: background-color 0.2s !important;
+      `;
+
+      // Add hover effects
+      confirmButton.addEventListener("mouseenter", () => {
+        confirmButton.style.backgroundColor = "#45a049";
+      });
+      confirmButton.addEventListener("mouseleave", () => {
+        confirmButton.style.backgroundColor = "#4CAF50";
+      });
+
+      cancelButton.addEventListener("mouseenter", () => {
+        cancelButton.style.backgroundColor = "#d32f2f";
+      });
+      cancelButton.addEventListener("mouseleave", () => {
+        cancelButton.style.backgroundColor = "#f44336";
+      });
+
+      // Handle button clicks
+      confirmButton.addEventListener("click", () => {
+        modal.remove();
+        resolve({ confirmed: true });
+      });
+
+      cancelButton.addEventListener("click", () => {
+        modal.remove();
+        resolve({ confirmed: false });
+      });
+
+      // Handle ESC key
+      const handleKeyDown = (e) => {
+        if (e.key === "Escape") {
+          modal.remove();
+          document.removeEventListener("keydown", handleKeyDown);
+          resolve({ confirmed: false });
+        }
+      };
+      document.addEventListener("keydown", handleKeyDown);
+
+      // Assemble modal
+      imageContainer.appendChild(image);
+      buttonContainer.appendChild(confirmButton);
+      buttonContainer.appendChild(cancelButton);
+
+      modalContent.appendChild(title);
+      modalContent.appendChild(imageContainer);
+      modalContent.appendChild(info);
+      modalContent.appendChild(question);
+      modalContent.appendChild(buttonContainer);
+
+      modal.appendChild(modalContent);
+      document.body.appendChild(modal);
+
+      // Focus the cancel button by default (safer)
+      cancelButton.focus();
+    });
   }
 
   // Generic message overlay function
