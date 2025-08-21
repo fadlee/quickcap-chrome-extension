@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Icon Generator for Chrome Extension</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .icon-preview {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        .icon-item {
+            text-align: center;
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .icon-item canvas {
+            border: 1px solid #ccc;
+            margin-bottom: 10px;
+        }
+        .icon-item button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .icon-item button:hover {
+            background-color: #45a049;
+        }
+        .instructions {
+            background-color: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 30px;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #0066cc;
+        }
+        .color-controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .color-controls input, .color-controls button {
+            margin: 5px;
+            padding: 8px;
+        }
+        #generateAll {
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            display: block;
+            margin: 20px auto;
+        }
+        #generateAll:hover {
+            background-color: #1976D2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Chrome Extension Icon Generator</h1>
+
+        <div class="color-controls">
+            <label for="bgColor">Background Color:</label>
+            <input type="color" id="bgColor" value="#4CAF50">
+
+            <label for="iconColor">Icon Color:</label>
+            <input type="color" id="iconColor" value="#ffffff">
+
+            <button onclick="generateIcons()">Update Preview</button>
+        </div>
+
+        <button id="generateAll" onclick="downloadAllIcons()">Download All Icons</button>
+
+        <div class="icon-preview" id="iconPreview">
+            <!-- Icons will be generated here -->
+        </div>
+
+        <div class="instructions">
+            <h3>Instructions:</h3>
+            <ol>
+                <li><strong>Customize colors</strong> above and click "Update Preview"</li>
+                <li>Click <strong>"Download All Icons"</strong> to download all sizes at once</li>
+                <li>Or click individual "Download" buttons for specific sizes</li>
+                <li>Save the downloaded PNG files to your <code>chrome-extension/icons/</code> folder</li>
+                <li>Update your <code>manifest.json</code> to include the icon references</li>
+            </ol>
+
+            <h3>Manifest.json Icon Section:</h3>
+            <pre><code>"action": {
+  "default_popup": "popup.html",
+  "default_title": "Screenshot Capture",
+  "default_icon": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+},
+
+"icons": {
+  "16": "icons/icon16.png",
+  "32": "icons/icon32.png",
+  "48": "icons/icon48.png",
+  "128": "icons/icon128.png"
+}</code></pre>
+        </div>
+    </div>
+
+    <script>
+        const iconSizes = [16, 32, 48, 128];
+
+        function drawIcon(canvas, size, bgColor, iconColor) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = size;
+            canvas.height = size;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, size, size);
+
+            // Draw background circle
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            ctx.arc(size/2, size/2, size/2 - 2, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Draw border
+            ctx.strokeStyle = adjustColor(bgColor, -20);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Draw camera/screenshot icon
+            ctx.fillStyle = iconColor;
+            ctx.strokeStyle = iconColor;
+
+            const centerX = size / 2;
+            const centerY = size / 2;
+            const scale = size / 64; // Base scale on 64px
+
+            // Camera body
+            const bodyWidth = 24 * scale;
+            const bodyHeight = 16 * scale;
+            ctx.fillRect(
+                centerX - bodyWidth/2,
+                centerY - bodyHeight/2,
+                bodyWidth,
+                bodyHeight
+            );
+
+            // Camera lens (circle)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 6 * scale, 0, 2 * Math.PI);
+            ctx.fillStyle = adjustColor(iconColor, -30);
+            ctx.fill();
+
+            // Lens center
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 3 * scale, 0, 2 * Math.PI);
+            ctx.fillStyle = iconColor;
+            ctx.fill();
+
+            // Flash/indicator
+            ctx.fillStyle = iconColor;
+            ctx.fillRect(
+                centerX + 6 * scale,
+                centerY - 6 * scale,
+                4 * scale,
+                2 * scale
+            );
+
+            // Selection overlay (dashed rectangle)
+            ctx.strokeStyle = '#FF9800';
+            ctx.lineWidth = Math.max(1, scale);
+            ctx.setLineDash([2 * scale, 2 * scale]);
+            ctx.strokeRect(
+                centerX - 10 * scale,
+                centerY - 6 * scale,
+                8 * scale,
+                6 * scale
+            );
+            ctx.setLineDash([]);
+
+            // Selection corners
+            ctx.fillStyle = '#FF9800';
+            const cornerSize = 1 * scale;
+            [
+                [centerX - 10 * scale, centerY - 6 * scale],
+                [centerX - 2 * scale, centerY - 6 * scale],
+                [centerX - 10 * scale, centerY],
+                [centerX - 2 * scale, centerY]
+            ].forEach(([x, y]) => {
+                ctx.beginPath();
+                ctx.arc(x, y, cornerSize, 0, 2 * Math.PI);
+                ctx.fill();
+            });
+        }
+
+        function adjustColor(color, amount) {
+            const num = parseInt(color.replace("#", ""), 16);
+            const amt = Math.round(2.55 * amount);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+        }
+
+        function generateIcons() {
+            const bgColor = document.getElementById('bgColor').value;
+            const iconColor = document.getElementById('iconColor').value;
+            const preview = document.getElementById('iconPreview');
+
+            preview.innerHTML = '';
+
+            iconSizes.forEach(size => {
+                const iconItem = document.createElement('div');
+                iconItem.className = 'icon-item';
+
+                const canvas = document.createElement('canvas');
+                drawIcon(canvas, size, bgColor, iconColor);
+
+                const label = document.createElement('div');
+                label.textContent = `${size}x${size}px`;
+
+                const button = document.createElement('button');
+                button.textContent = 'Download';
+                button.onclick = () => downloadIcon(canvas, size);
+
+                iconItem.appendChild(canvas);
+                iconItem.appendChild(label);
+                iconItem.appendChild(button);
+                preview.appendChild(iconItem);
+            });
+        }
+
+        function downloadIcon(canvas, size) {
+            canvas.toBlob(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `icon${size}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }, 'image/png');
+        }
+
+        function downloadAllIcons() {
+            const canvases = document.querySelectorAll('#iconPreview canvas');
+            let downloadCount = 0;
+
+            canvases.forEach((canvas, index) => {
+                setTimeout(() => {
+                    const size = iconSizes[index];
+                    downloadIcon(canvas, size);
+                }, downloadCount * 200); // Stagger downloads
+                downloadCount++;
+            });
+        }
+
+        // Generate icons on page load
+        window.addEventListener('load', generateIcons);
+    </script>
+</body>
+</html>

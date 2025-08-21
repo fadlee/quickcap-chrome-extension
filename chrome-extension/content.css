@@ -1,0 +1,264 @@
+/* content.css - Styles for the screenshot selection overlay */
+
+/* Main overlay that covers the entire viewport */
+#screenshot-selection-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background-color: rgba(0, 0, 0, 0.3) !important;
+    z-index: 2147483647 !important;
+    cursor: crosshair !important;
+    user-select: none !important;
+    pointer-events: auto !important;
+}
+
+/* Selection box that shows the current selection */
+#screenshot-selection-box {
+    position: absolute !important;
+    border: 2px dashed #4caf50 !important;
+    background-color: rgba(76, 175, 80, 0.1) !important;
+    pointer-events: none !important;
+    display: none !important;
+    box-sizing: border-box !important;
+}
+
+/* Instruction text at the top of the overlay */
+#screenshot-selection-overlay::before {
+    content: "Click and drag to select area for screenshot. Press ESC to cancel." !important;
+    position: fixed !important;
+    top: 20px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    background-color: rgba(0, 0, 0, 0.85) !important;
+    color: white !important;
+    padding: 12px 24px !important;
+    border-radius: 6px !important;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    z-index: 2147483648 !important;
+    pointer-events: none !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+    white-space: nowrap !important;
+}
+
+/* Alternative highlight style for element-based selection (if implemented) */
+.screenshot-element-highlight {
+    position: fixed !important;
+    border: 3px solid #ff9800 !important;
+    background-color: rgba(255, 152, 0, 0.15) !important;
+    pointer-events: none !important;
+    z-index: 2147483646 !important;
+    box-sizing: border-box !important;
+    border-radius: 4px !important;
+}
+
+/* Corners for better visual indication of selection */
+#screenshot-selection-box::after {
+    content: "" !important;
+    position: absolute !important;
+    top: -3px !important;
+    left: -3px !important;
+    right: -3px !important;
+    bottom: -3px !important;
+    border: 1px solid rgba(76, 175, 80, 0.6) !important;
+    border-radius: 2px !important;
+    pointer-events: none !important;
+}
+
+/* Loading indicator (can be used during capture) */
+.screenshot-loading {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    background-color: rgba(0, 0, 0, 0.85) !important;
+    color: white !important;
+    padding: 20px 30px !important;
+    border-radius: 8px !important;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 16px !important;
+    z-index: 2147483649 !important;
+    pointer-events: none !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+}
+
+.screenshot-loading::before {
+    content: "" !important;
+    display: inline-block !important;
+    width: 20px !important;
+    height: 20px !important;
+    border: 3px solid #ffffff !important;
+    border-radius: 50% !important;
+    border-top-color: transparent !important;
+    animation: screenshot-spin 1s ease-in-out infinite !important;
+    margin-right: 10px !important;
+    vertical-align: middle !important;
+}
+
+@keyframes screenshot-spin {
+    to {
+        transform: rotate(360deg) !important;
+    }
+}
+
+/* Success indicator */
+.screenshot-success {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    background-color: rgba(76, 175, 80, 0.95) !important;
+    color: white !important;
+    padding: 16px 24px !important;
+    border-radius: 6px !important;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    z-index: 2147483649 !important;
+    pointer-events: none !important;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4) !important;
+}
+
+/* Error indicator */
+.screenshot-error {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    background-color: rgba(244, 67, 54, 0.95) !important;
+    color: white !important;
+    padding: 16px 24px !important;
+    border-radius: 6px !important;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    z-index: 2147483649 !important;
+    pointer-events: none !important;
+    box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4) !important;
+    max-width: 300px !important;
+    text-align: center !important;
+}
+
+/* Responsive adjustments for mobile */
+@media (max-width: 768px) {
+    #screenshot-selection-overlay::before {
+        font-size: 12px !important;
+        padding: 10px 16px !important;
+        top: 10px !important;
+        left: 10px !important;
+        right: 10px !important;
+        transform: none !important;
+        white-space: normal !important;
+        text-align: center !important;
+    }
+
+    .screenshot-loading,
+    .screenshot-success,
+    .screenshot-error {
+        font-size: 12px !important;
+        padding: 12px 16px !important;
+        max-width: calc(100vw - 40px) !important;
+    }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    #screenshot-selection-overlay {
+        background-color: rgba(0, 0, 0, 0.6) !important;
+    }
+
+    #screenshot-selection-box {
+        border-color: #00ff00 !important;
+        background-color: rgba(0, 255, 0, 0.2) !important;
+        border-width: 3px !important;
+    }
+
+    #screenshot-selection-overlay::before {
+        background-color: rgba(0, 0, 0, 0.95) !important;
+        border: 2px solid white !important;
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .screenshot-loading::before {
+        animation: none !important;
+    }
+}
+
+/* Message overlays */
+.screenshot-message-overlay {
+    position: fixed !important;
+    top: 20px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 2147483649 !important;
+    padding: 15px 25px !important;
+    border-radius: 8px !important;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+    pointer-events: none !important;
+    max-width: 400px !important;
+    text-align: center !important;
+    transition: all 0.3s ease !important;
+    word-wrap: break-word !important;
+}
+
+.screenshot-success {
+    background-color: rgba(76, 175, 80, 0.95) !important;
+    color: white !important;
+}
+
+.screenshot-error {
+    background-color: rgba(244, 67, 54, 0.95) !important;
+    color: white !important;
+}
+
+.screenshot-loading {
+    background-color: rgba(0, 0, 0, 0.85) !important;
+    color: white !important;
+}
+
+/* Loading spinner animation */
+.loading-spinner {
+    display: inline-block !important;
+    width: 16px !important;
+    height: 16px !important;
+    border: 2px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 50% !important;
+    border-top-color: white !important;
+    animation: screenshot-spin 1s linear infinite !important;
+    margin-right: 8px !important;
+    vertical-align: middle !important;
+}
+
+@keyframes screenshot-spin {
+    0% {
+        transform: rotate(0deg) !important;
+    }
+    100% {
+        transform: rotate(360deg) !important;
+    }
+}
+
+/* Print styles - hide overlay during printing */
+@media print {
+    #screenshot-selection-overlay,
+    .screenshot-element-highlight,
+    .screenshot-loading,
+    .screenshot-success,
+    .screenshot-error,
+    .screenshot-message-overlay {
+        display: none !important;
+    }
+}

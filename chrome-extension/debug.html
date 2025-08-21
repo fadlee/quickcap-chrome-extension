@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>QuickCap Debug</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                max-width: 1200px;
+                margin: 0 auto;
+                padding: 20px;
+                background-color: #f5f5f5;
+            }
+            .container {
+                background: white;
+                padding: 30px;
+                border-radius: 8px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+                margin-bottom: 20px;
+            }
+            h1,
+            h2 {
+                color: #333;
+            }
+            .test-section {
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                padding: 15px;
+                margin: 10px 0;
+            }
+            .test-section h3 {
+                margin-top: 0;
+                color: #2196f3;
+            }
+            button {
+                background-color: #4caf50;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 4px;
+                cursor: pointer;
+                margin: 5px;
+            }
+            button:hover {
+                background-color: #45a049;
+            }
+            button.danger {
+                background-color: #f44336;
+            }
+            button.danger:hover {
+                background-color: #da190b;
+            }
+            .log-area {
+                background: #1e1e1e;
+                color: #00ff00;
+                padding: 15px;
+                border-radius: 4px;
+                font-family: "Courier New", monospace;
+                font-size: 12px;
+                height: 300px;
+                overflow-y: auto;
+                white-space: pre-wrap;
+                margin: 10px 0;
+            }
+            .status {
+                padding: 10px;
+                border-radius: 4px;
+                margin: 10px 0;
+            }
+            .status.success {
+                background-color: #d4edda;
+                color: #155724;
+                border: 1px solid #c3e6cb;
+            }
+            .status.error {
+                background-color: #f8d7da;
+                color: #721c24;
+                border: 1px solid #f5c6cb;
+            }
+            .status.info {
+                background-color: #d1ecf1;
+                color: #0c5460;
+                border: 1px solid #bee5eb;
+            }
+            .info-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+                margin: 20px 0;
+            }
+            .info-item {
+                background: #f8f9fa;
+                padding: 10px;
+                border-radius: 4px;
+            }
+            .info-item strong {
+                display: block;
+                color: #333;
+                margin-bottom: 5px;
+            }
+            code {
+                background: #f1f1f1;
+                padding: 2px 4px;
+                border-radius: 2px;
+                font-family: "Courier New", monospace;
+            }
+            .tab-info {
+                background: #e7f3ff;
+                border: 1px solid #b3d9ff;
+                padding: 15px;
+                border-radius: 4px;
+                margin: 10px 0;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>QuickCap Debug Tool</h1>
+            <p>This page helps debug issues with the QuickCap Extension.</p>
+
+            <div class="test-section">
+                <h3>Extension Status</h3>
+                <div id="extensionStatus" class="status info">Checking...</div>
+                <button onclick="checkExtensionStatus()">
+                    Check Extension Status
+                </button>
+                <button onclick="checkPermissions()">Check Permissions</button>
+                <button onclick="getStorageInfo()">Check Storage</button>
+            </div>
+
+            <div class="test-section">
+                <h3>Current Tab Information</h3>
+                <div id="tabInfo" class="tab-info">
+                    <strong>Loading tab information...</strong>
+                </div>
+                <button onclick="getTabInfo()">Refresh Tab Info</button>
+            </div>
+
+            <div class="test-section">
+                <h3>Content Script Tests</h3>
+                <div id="contentScriptStatus" class="status info">
+                    Not tested
+                </div>
+                <button onclick="testContentScript()">
+                    Test Content Script Injection
+                </button>
+                <button onclick="testContentScriptPing()">
+                    Ping Content Script
+                </button>
+                <button onclick="testStartSelection()">
+                    Test Start Selection
+                </button>
+                <button onclick="cleanupOverlays()" class="danger">
+                    Cleanup Overlays
+                </button>
+            </div>
+
+            <div class="test-section">
+                <h3>Background Script Tests</h3>
+                <div id="backgroundStatus" class="status info">Not tested</div>
+                <button onclick="testBackgroundScript()">
+                    Test Background Script
+                </button>
+                <button onclick="testServerUrl()">Test Server URL</button>
+                <button onclick="testScreenshotCapture()">
+                    Test Screenshot Capture
+                </button>
+            </div>
+
+            <div class="test-section">
+                <h3>Server Configuration</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <strong>Current Server URL:</strong>
+                        <span id="currentServerUrl">Loading...</span>
+                    </div>
+                    <div class="info-item">
+                        <strong>Quick Test URLs:</strong>
+                        <div>
+                            <button
+                                onclick="setTestUrl('http://localhost:3000/api/upload')"
+                            >
+                                Local Server
+                            </button>
+                            <button
+                                onclick="setTestUrl('https://webhook.site/generate')"
+                                style="background-color: #ff9800"
+                            >
+                                Generate Webhook
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <input
+                    type="url"
+                    id="serverUrlInput"
+                    placeholder="Enter server URL"
+                    style="width: 70%; padding: 8px"
+                />
+                <button onclick="saveServerUrl()">Save URL</button>
+                <button
+                    onclick="testConnection()"
+                    style="background-color: #2196f3"
+                >
+                    Test Connection
+                </button>
+            </div>
+
+            <div class="test-section">
+                <h3>Debug Log</h3>
+                <div id="debugLog" class="log-area">
+                    Debug information will appear here...\n
+                </div>
+                <button onclick="clearLog()">Clear Log</button>
+                <button onclick="exportLog()">Export Log</button>
+            </div>
+        </div>
+
+        <script>
+            let logElement = document.getElementById("debugLog");
+
+            function log(message, type = "info") {
+                const timestamp = new Date().toISOString();
+                const logLine = `[${timestamp}] [${type.toUpperCase()}] ${message}\n`;
+                logElement.textContent += logLine;
+                logElement.scrollTop = logElement.scrollHeight;
+                console.log(`Debug: ${message}`);
+            }
+
+            function updateStatus(elementId, message, type) {
+                const element = document.getElementById(elementId);
+                element.textContent = message;
+                element.className = `status ${type}`;
+            }
+
+            async function checkExtensionStatus() {
+                log("Checking extension status...");
+                try {
+                    if (!chrome || !chrome.runtime) {
+                        throw new Error("Chrome extension APIs not available");
+                    }
+
+                    const manifest = chrome.runtime.getManifest();
+                    log(
+                        `Extension loaded: ${manifest.name} v${manifest.version}`,
+                    );
+                    log(`Manifest version: ${manifest.manifest_version}`);
+
+                    updateStatus(
+                        "extensionStatus",
+                        `✓ Extension active: ${manifest.name} v${manifest.version}`,
+                        "success",
+                    );
+                    return true;
+                } catch (error) {
+                    log(`Extension status error: ${error.message}`, "error");
+                    updateStatus(
+                        "extensionStatus",
+                        `✗ Extension error: ${error.message}`,
+                        "error",
+                    );
+                    return false;
+                }
+            }
+
+            async function checkPermissions() {
+                log("Checking permissions...");
+                try {
+                    const permissions = await chrome.permissions.getAll();
+                    log(`Permissions: ${JSON.stringify(permissions, null, 2)}`);
+
+                    const required = [
+                        "activeTab",
+                        "scripting",
+                        "storage",
+                        "tabs",
+                    ];
+                    const missing = required.filter(
+                        (perm) => !permissions.permissions.includes(perm),
+                    );
+
+                    if (missing.length > 0) {
+                        log(
+                            `Missing permissions: ${missing.join(", ")}`,
+                            "error",
+                        );
+                        updateStatus(
+                            "extensionStatus",
+                            `✗ Missing permissions: ${missing.join(", ")}`,
+                            "error",
+                        );
+                    } else {
+                        log("All required permissions present");
+                        updateStatus(
+                            "extensionStatus",
+                            "✓ All permissions granted",
+                            "success",
+                        );
+                    }
+                } catch (error) {
+                    log(`Permission check error: ${error.message}`, "error");
+                }
+            }
+
+            async function getStorageInfo() {
+                log("Getting storage information...");
+                try {
+                    const storage = await chrome.storage.sync.get(null);
+                    log(
+                        `Storage contents: ${JSON.stringify(storage, null, 2)}`,
+                    );
+
+                    document.getElementById("currentServerUrl").textContent =
+                        storage.serverUrl || "Not configured";
+
+                    if (document.getElementById("serverUrlInput")) {
+                        document.getElementById("serverUrlInput").value =
+                            storage.serverUrl || "";
+                    }
+                } catch (error) {
+                    log(`Storage error: ${error.message}`, "error");
+                    document.getElementById("currentServerUrl").textContent =
+                        "Error loading";
+                }
+            }
+
+            async function getTabInfo() {
+                log("Getting current tab information...");
+                try {
+                    const [tab] = await chrome.tabs.query({
+                        active: true,
+                        currentWindow: true,
+                    });
+                    const info = {
+                        id: tab.id,
+                        url: tab.url,
+                        title: tab.title,
+                        active: tab.active,
+                        status: tab.status,
+                        windowId: tab.windowId,
+                    };
+
+                    log(`Current tab: ${JSON.stringify(info, null, 2)}`);
+
+                    document.getElementById("tabInfo").innerHTML = `
+                    <strong>Tab ID:</strong> ${info.id}<br>
+                    <strong>URL:</strong> ${info.url}<br>
+                    <strong>Title:</strong> ${info.title}<br>
+                    <strong>Active:</strong> ${info.active}<br>
+                    <strong>Status:</strong> ${info.status}<br>
+                    <strong>Window ID:</strong> ${info.windowId}
+                `;
+                } catch (error) {
+                    log(`Tab info error: ${error.message}`, "error");
+                    document.getElementById("tabInfo").innerHTML =
+                        `<strong>Error:</strong> ${error.message}`;
+                }
+            }
+
+            async function testContentScript() {
+                log("Testing content script injection...");
+                try {
+                    const [tab] = await chrome.tabs.query({
+                        active: true,
+                        currentWindow: true,
+                    });
+
+                    await chrome.scripting.executeScript({
+                        target: { tabId: tab.id },
+                        files: ["content.js"],
+                    });
+
+                    log("Content script injected successfully");
+                    updateStatus(
+                        "contentScriptStatus",
+                        "✓ Content script injected",
+                        "success",
+                    );
+
+                    // Wait a moment and then test ping
+                    setTimeout(testContentScriptPing, 500);
+                } catch (error) {
+                    log(
+                        `Content script injection error: ${error.message}`,
+                        "error",
+                    );
+                    updateStatus(
+                        "contentScriptStatus",
+                        `✗ Injection failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            async function testContentScriptPing() {
+                log("Pinging content script...");
+                try {
+                    const [tab] = await chrome.tabs.query({
+                        active: true,
+                        currentWindow: true,
+                    });
+
+                    const response = await chrome.tabs.sendMessage(tab.id, {
+                        action: "ping",
+                    });
+                    log(`Content script response: ${JSON.stringify(response)}`);
+
+                    if (response && response.success) {
+                        updateStatus(
+                            "contentScriptStatus",
+                            "✓ Content script responding",
+                            "success",
+                        );
+                    } else {
+                        updateStatus(
+                            "contentScriptStatus",
+                            "✗ Content script not responding properly",
+                            "error",
+                        );
+                    }
+                } catch (error) {
+                    log(`Content script ping error: ${error.message}`, "error");
+                    updateStatus(
+                        "contentScriptStatus",
+                        `✗ Ping failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            async function testStartSelection() {
+                log("Testing selection start...");
+                try {
+                    const [tab] = await chrome.tabs.query({
+                        active: true,
+                        currentWindow: true,
+                    });
+
+                    const response = await chrome.tabs.sendMessage(tab.id, {
+                        action: "startSelection",
+                    });
+                    log(
+                        `Selection start response: ${JSON.stringify(response)}`,
+                    );
+
+                    if (response && response.success) {
+                        updateStatus(
+                            "contentScriptStatus",
+                            "✓ Selection mode activated",
+                            "success",
+                        );
+                        log(
+                            "Selection overlay should now be visible on the tab",
+                        );
+                    } else {
+                        updateStatus(
+                            "contentScriptStatus",
+                            `✗ Selection failed: ${response?.error || "Unknown error"}`,
+                            "error",
+                        );
+                    }
+                } catch (error) {
+                    log(`Selection test error: ${error.message}`, "error");
+                    updateStatus(
+                        "contentScriptStatus",
+                        `✗ Selection test failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            async function cleanupOverlays() {
+                log("Cleaning up overlay elements...");
+                try {
+                    const [tab] = await chrome.tabs.query({
+                        active: true,
+                        currentWindow: true,
+                    });
+
+                    const response = await chrome.tabs.sendMessage(tab.id, {
+                        action: "cancelSelection",
+                    });
+                    log(`Cleanup response: ${JSON.stringify(response)}`);
+
+                    updateStatus(
+                        "contentScriptStatus",
+                        "✓ Overlays cleaned up",
+                        "info",
+                    );
+                } catch (error) {
+                    log(`Cleanup error: ${error.message}`, "error");
+                    updateStatus(
+                        "contentScriptStatus",
+                        `✗ Cleanup failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            async function testBackgroundScript() {
+                log("Testing background script...");
+                try {
+                    const response = await chrome.runtime.sendMessage({
+                        action: "ping",
+                    });
+                    log(
+                        `Background script response: ${JSON.stringify(response)}`,
+                    );
+
+                    if (response && response.success) {
+                        updateStatus(
+                            "backgroundStatus",
+                            "✓ Background script responding",
+                            "success",
+                        );
+                    } else {
+                        updateStatus(
+                            "backgroundStatus",
+                            "✗ Background script not responding properly",
+                            "error",
+                        );
+                    }
+                } catch (error) {
+                    log(
+                        `Background script test error: ${error.message}`,
+                        "error",
+                    );
+                    updateStatus(
+                        "backgroundStatus",
+                        `✗ Background test failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            async function testServerUrl() {
+                log("Testing server URL configuration...");
+                try {
+                    const storage = await chrome.storage.sync.get([
+                        "serverUrl",
+                    ]);
+                    if (!storage.serverUrl) {
+                        log("No server URL configured", "error");
+                        updateStatus(
+                            "backgroundStatus",
+                            "✗ No server URL configured",
+                            "error",
+                        );
+                        return;
+                    }
+
+                    log(`Server URL: ${storage.serverUrl}`);
+                    updateStatus(
+                        "backgroundStatus",
+                        `✓ Server URL configured: ${storage.serverUrl}`,
+                        "success",
+                    );
+                } catch (error) {
+                    log(`Server URL test error: ${error.message}`, "error");
+                    updateStatus(
+                        "backgroundStatus",
+                        `✗ Server URL test failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            async function testScreenshotCapture() {
+                log("Testing screenshot capture (without upload)...");
+                try {
+                    const [tab] = await chrome.tabs.query({
+                        active: true,
+                        currentWindow: true,
+                    });
+
+                    // Test if we can capture the tab
+                    const screenshot = await chrome.tabs.captureVisibleTab(
+                        tab.windowId,
+                        {
+                            format: "png",
+                            quality: 100,
+                        },
+                    );
+
+                    log(
+                        `Screenshot captured successfully, data length: ${screenshot.length}`,
+                    );
+                    updateStatus(
+                        "backgroundStatus",
+                        "✓ Screenshot capture working",
+                        "success",
+                    );
+                } catch (error) {
+                    log(`Screenshot capture error: ${error.message}`, "error");
+                    updateStatus(
+                        "backgroundStatus",
+                        `✗ Screenshot capture failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            async function saveServerUrl() {
+                const url = document
+                    .getElementById("serverUrlInput")
+                    .value.trim();
+                if (!url) {
+                    log("No URL entered", "error");
+                    return;
+                }
+
+                try {
+                    new URL(url); // Validate URL
+                    await chrome.storage.sync.set({ serverUrl: url });
+                    log(`Server URL saved: ${url}`);
+                    document.getElementById("currentServerUrl").textContent =
+                        url;
+                    updateStatus(
+                        "backgroundStatus",
+                        "✓ Server URL saved",
+                        "success",
+                    );
+                } catch (error) {
+                    log(`Save server URL error: ${error.message}`, "error");
+                    updateStatus(
+                        "backgroundStatus",
+                        `✗ Invalid URL: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            function setTestUrl(url) {
+                if (url === "https://webhook.site/generate") {
+                    window.open(url, "_blank");
+                    log("Opened webhook.site to generate test URL");
+                    return;
+                }
+
+                document.getElementById("serverUrlInput").value = url;
+                log(`Set test URL: ${url}`);
+            }
+
+            async function testConnection() {
+                const url = document
+                    .getElementById("serverUrlInput")
+                    .value.trim();
+                if (!url) {
+                    log("No URL to test", "error");
+                    return;
+                }
+
+                log(`Testing connection to: ${url}`);
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            test: true,
+                            message: "Connection test from debug page",
+                        }),
+                    });
+
+                    log(
+                        `Connection test response: ${response.status} ${response.statusText}`,
+                    );
+                    const responseText = await response.text();
+                    log(`Response body: ${responseText}`);
+
+                    if (response.ok) {
+                        updateStatus(
+                            "backgroundStatus",
+                            "✓ Server connection successful",
+                            "success",
+                        );
+                    } else {
+                        updateStatus(
+                            "backgroundStatus",
+                            `✗ Server returned ${response.status}`,
+                            "error",
+                        );
+                    }
+                } catch (error) {
+                    log(`Connection test error: ${error.message}`, "error");
+                    updateStatus(
+                        "backgroundStatus",
+                        `✗ Connection failed: ${error.message}`,
+                        "error",
+                    );
+                }
+            }
+
+            function clearLog() {
+                logElement.textContent = "Debug log cleared.\n";
+            }
+
+            function exportLog() {
+                const logContent = logElement.textContent;
+                const blob = new Blob([logContent], { type: "text/plain" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                let url = `QuickCap-Debug-${new Date().toISOString().replace(/[:.]/g, "-")}.log`;
+                a.click();
+                URL.revokeObjectURL(url);
+                log("Debug log exported");
+            }
+
+            // Initialize page
+            document.addEventListener("DOMContentLoaded", async function () {
+                log("Debug page loaded");
+                await checkExtensionStatus();
+                await getStorageInfo();
+                await getTabInfo();
+            });
+        </script>
+    </body>
+</html>
