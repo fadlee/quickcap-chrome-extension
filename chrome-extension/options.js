@@ -91,16 +91,30 @@ document.addEventListener('DOMContentLoaded', function() {
         showStatus('Testing connection...', 'info');
 
         try {
-            // Create a simple test request
+            // Create a test request with proper multipart form data (like actual uploads)
+            const formData = new FormData();
+
+            // Create a small test image (1x1 transparent PNG)
+            const testImageBlob = new Blob([
+                new Uint8Array([
+                    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+                    0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+                    0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+                    0x0B, 0x49, 0x44, 0x41, 0x54, 0x18, 0x57, 0x63, 0x00, 0x01, 0x00, 0x00,
+                    0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+                    0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82
+                ])
+            ], { type: 'image/png' });
+
+            formData.append('screenshot', testImageBlob, 'test-connection.png');
+            formData.append('test', 'true');
+            formData.append('message', 'Connection test from Screenshot Capture Extension');
+            formData.append('timestamp', new Date().toISOString());
+
             const response = await fetch(serverUrl, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    test: true,
-                    message: 'Connection test from Screenshot Capture Extension'
-                })
+                body: formData
+                // Don't set Content-Type header, let browser set it with boundary
             });
 
             if (response.ok) {
